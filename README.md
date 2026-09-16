@@ -87,7 +87,6 @@ We hope you understand our desire to focus on our goal specified by law.
 
 - MathQuill (https://github.com/digabi/mathquill)
 - MathJax
-- Jquery
 - sanitize-html
 
 ## Development
