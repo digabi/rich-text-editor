@@ -8,5 +8,5 @@ app.get('/', (_, res) => void res.send())
 app.get('/math.svg', mathSvg.mathSvgResponse)
 
 const port = process.env.PORT || 5111
-const server = http.createServer(app).listen(port)
+http.createServer(app).listen(port)
 console.log(`Server started at port ${port}`)

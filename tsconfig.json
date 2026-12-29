@@ -15,5 +15,5 @@
     "declaration": true,
     "isolatedModules": true,
   },
-  "include": ["src/**/*", "scripts/**/*", "server/**/*", "playwright/**/*", "dev-server.ts", "playwright-ct.config.ts"],
+  "include": ["src/**/*", "scripts/**/*", "server/**/*", "playwright/**/*", "dev-server.mts", "playwright-ct.config.ts"],
 }
