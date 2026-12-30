@@ -1,4 +1,5 @@
 const MathJax = require('mathjax')
+const { patchMathJaxAccents } = require('./mathJaxAccentPatch')
 
 const MAX_NESTING_LEVEL = 20
 const MAX_LENGTH = 5000
@@ -46,6 +47,7 @@ const mathJaxInit = MathJax.init({
       }
       TagsFactory.add('clear-row-labels', Tags)
       defineMissingArrows(global.MathJax)
+      patchMathJaxAccents(global.MathJax) // temporary, see mathJaxAccentPatch.js
       global.MathJax.startup.defaultReady()
     },
   },
