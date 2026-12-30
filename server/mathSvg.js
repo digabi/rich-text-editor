@@ -26,18 +26,22 @@ const errorResponse = `<?xml version="1.0" encoding="UTF-8" standalone="no"?>
 
 const mathJaxInit = MathJax.init({
   loader: {
-    load: ['input/tex-base', 'output/svg', '[tex]/ams', '[tex]/mhchem', 'ui/safe'],
+    load: ['input/tex-base', 'output/svg', '[tex]/ams', '[tex]/boldsymbol', '[tex]/mhchem', '[tex]/verb', 'ui/safe'],
   },
   startup: {
     input: ['tex'],
     output: 'svg',
     typeset: false,
+    ready() {
+      defineMissingArrows(global.MathJax)
+      global.MathJax.startup.defaultReady()
+    },
   },
   output: {
     font: 'mathjax-modern',
   },
   tex: {
-    packages: ['base', 'ams', 'mhchem'],
+    packages: ['base', 'ams', 'boldsymbol', 'mhchem', 'verb', 'missing-arrows'],
     formatError(_jax, err) {
       throw err
     },
@@ -56,6 +60,23 @@ const mathJaxInit = MathJax.init({
 })
 
 module.exports = { mathSvgResponse, latexToSvg }
+
+/**
+ * MathJax 2 had these arrows in its mhchem extension, but MathJax 4 doesn't have them.
+ *
+ * This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades.
+ */
+function defineMissingArrows(MathJax) {
+  const { Configuration } = MathJax._.input.tex.Configuration
+  const { CommandMap } = MathJax._.input.tex.TokenMap
+  const { xArrow } = MathJax._.input.tex.ams.AmsMethods.AmsMethods
+  // the numbers are the character and the space on its left and right
+  new CommandMap('missing-arrows', {
+    xleftrightarrow: [xArrow, 0x2194, 6, 6],
+    xrightleftharpoons: [xArrow, 0x21cc, 5, 7],
+  })
+  Configuration.create('missing-arrows', { handler: { macro: ['missing-arrows'] } })
+}
 
 function mathSvgResponse(req, res) {
   res.type('svg')
