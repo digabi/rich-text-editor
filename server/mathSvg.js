@@ -55,6 +55,7 @@ const mathJaxInit = MathJax.init({
   },
   output: {
     font: 'mathjax-modern',
+    displayOverflow: 'linebreak',
   },
   svg: {
     // By default glyph ids contain a counter which is incremented for every render. Leave it out so that a formula
@@ -179,7 +180,8 @@ function styleTableLines(adaptor, svg) {
 }
 
 /**
- * MathJax gives tagged equations a width of 100% and no viewBox, which an <img> can't size or scale.
+ * MathJax gives tagged equations and multline (sic, LaTeX environment name) a width of 100% and no viewBox, which an
+ * <img> can't size or scale.
  *
  * This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades.
  */
@@ -189,6 +191,19 @@ function setAbsoluteSize(adaptor, svg) {
   const height = parseFloat(adaptor.getAttribute(svg, 'height'))
   adaptor.setAttribute(svg, 'width', `${width}ex`)
   adaptor.setAttribute(svg, 'viewBox', `0 0 ${width * EX} ${height * EX}`)
+}
+
+/**
+ * MathJax copies the LaTeX source to data-latex attributes on every line and nesting level, which can make a wrapped
+ * formula megabytes large. It has no option to leave them out.
+ *
+ * This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades.
+ */
+function removeSourceAttributes(adaptor, node) {
+  if (adaptor.kind(node) === '#text') return
+  adaptor.removeAttribute(node, 'data-latex')
+  adaptor.removeAttribute(node, 'data-latex-item')
+  adaptor.childNodes(node).forEach((child) => removeSourceAttributes(adaptor, child))
 }
 
 async function latexToSvgAsync(latex) {
@@ -204,6 +219,7 @@ async function latexToSvgAsync(latex) {
     const node = await MathJax.tex2svgPromise(latex, { display: true, em: 16, ex: EX, containerWidth })
     const svg = adaptor.tags(node, 'svg')[0]
     setAbsoluteSize(adaptor, svg)
+    removeSourceAttributes(adaptor, svg)
     styleTableLines(adaptor, svg)
     return adaptor.serializeXML(svg)
   } catch {
