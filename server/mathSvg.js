@@ -52,6 +52,11 @@ const mathJaxInit = MathJax.init({
   output: {
     font: 'mathjax-modern',
   },
+  svg: {
+    // By default glyph ids contain a counter which is incremented for every render. Leave it out so that a formula
+    // always produces the same SVG. Glyph ids are then shared between SVGs, but equal ids have equal paths.
+    localID: '',
+  },
   tex: {
     packages: ['base', 'ams', 'boldsymbol', 'mhchem', 'verb', 'missing-arrows'],
     tags: 'clear-row-labels',
