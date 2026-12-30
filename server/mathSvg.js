@@ -3,6 +3,7 @@ const { patchMathJaxAccents } = require('./mathJaxAccentPatch')
 
 const MAX_NESTING_LEVEL = 20
 const MAX_LENGTH = 5000
+const MAX_REFERENCES = 5
 const EX = 8
 const LINE_WIDTH_EX = 100
 const nestedContextStartedRegexes = ['\\left', '{', '\\begin']
@@ -155,6 +156,14 @@ function nestingIsTooDeep(latex) {
   return false
 }
 
+/**
+ * A \tag can contain references to other tags, so the text can multiply with every reference
+ */
+function hasTooManyReferences(latex) {
+  const references = latex.match(/\\(eq)?ref(?![a-zA-Z])/g)
+  return references !== null && references.length > MAX_REFERENCES
+}
+
 function latexToSvg(latex, cb) {
   const svg = latexToSvgAsync(latex)
   return cb ? void svg.then(cb) : svg
@@ -208,7 +217,7 @@ function removeSourceAttributes(adaptor, node) {
 }
 
 async function latexToSvgAsync(latex) {
-  if (latexIsTooLong(latex) || nestingIsTooDeep(latex)) {
+  if (latexIsTooLong(latex) || nestingIsTooDeep(latex) || hasTooManyReferences(latex)) {
     return errorResponse
   }
 
