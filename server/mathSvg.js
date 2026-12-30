@@ -92,6 +92,26 @@ function latexToSvg(latex, cb) {
   return cb ? void svg.then(cb) : svg
 }
 
+/**
+ * MathJax styles table lines and frames with its stylesheet, which an SVG shown in an <img> doesn't have. They would
+ * inherit stroke-width="0" and be invisible. Attributes are used because a <style> would leak into an inlining page.
+ *
+ * This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades. The values are from its stylesheet.
+ */
+function styleTableLines(adaptor, svg) {
+  for (const element of [...adaptor.tags(svg, 'line'), ...adaptor.tags(svg, 'rect')]) {
+    if (!adaptor.hasAttribute(element, 'data-line') && !adaptor.hasAttribute(element, 'data-frame')) continue
+    adaptor.setAttribute(element, 'stroke-width', '70')
+    adaptor.setAttribute(element, 'fill', 'none')
+    if (adaptor.hasClass(element, 'mjx-dashed')) {
+      adaptor.setAttribute(element, 'stroke-dasharray', '140')
+    } else if (adaptor.hasClass(element, 'mjx-dotted')) {
+      adaptor.setAttribute(element, 'stroke-linecap', 'round')
+      adaptor.setAttribute(element, 'stroke-dasharray', '0,140')
+    }
+  }
+}
+
 async function latexToSvgAsync(latex) {
   if (latexIsTooLong(latex) || nestingIsTooDeep(latex)) {
     return errorResponse
@@ -102,7 +122,9 @@ async function latexToSvgAsync(latex) {
     const adaptor = MathJax.startup.adaptor
 
     const node = await MathJax.tex2svgPromise(latex, { display: true, em: 16, ex: 8, containerWidth: 8 * 100 })
-    return adaptor.serializeXML(adaptor.tags(node, 'svg')[0])
+    const svg = adaptor.tags(node, 'svg')[0]
+    styleTableLines(adaptor, svg)
+    return adaptor.serializeXML(svg)
   } catch {
     return errorResponse
   }
