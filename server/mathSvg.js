@@ -3,6 +3,8 @@ const { patchMathJaxAccents } = require('./mathJaxAccentPatch')
 
 const MAX_NESTING_LEVEL = 20
 const MAX_LENGTH = 5000
+const EX = 8
+const LINE_WIDTH_EX = 100
 const nestedContextStartedRegexes = ['\\left', '{', '\\begin']
 const nestedContextEndingRegexes = ['\\right', '}', '\\end']
 
@@ -176,6 +178,19 @@ function styleTableLines(adaptor, svg) {
   }
 }
 
+/**
+ * MathJax gives tagged equations a width of 100% and no viewBox, which an <img> can't size or scale.
+ *
+ * This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades.
+ */
+function setAbsoluteSize(adaptor, svg) {
+  if (adaptor.getAttribute(svg, 'width') !== '100%') return
+  const width = Math.max(LINE_WIDTH_EX, parseFloat(adaptor.getStyle(svg, 'min-width')) || 0)
+  const height = parseFloat(adaptor.getAttribute(svg, 'height'))
+  adaptor.setAttribute(svg, 'width', `${width}ex`)
+  adaptor.setAttribute(svg, 'viewBox', `0 0 ${width * EX} ${height * EX}`)
+}
+
 async function latexToSvgAsync(latex) {
   if (latexIsTooLong(latex) || nestingIsTooDeep(latex)) {
     return errorResponse
@@ -185,8 +200,10 @@ async function latexToSvgAsync(latex) {
     await mathJaxInit
     const adaptor = MathJax.startup.adaptor
 
-    const node = await MathJax.tex2svgPromise(latex, { display: true, em: 16, ex: 8, containerWidth: 8 * 100 })
+    const containerWidth = EX * LINE_WIDTH_EX
+    const node = await MathJax.tex2svgPromise(latex, { display: true, em: 16, ex: EX, containerWidth })
     const svg = adaptor.tags(node, 'svg')[0]
+    setAbsoluteSize(adaptor, svg)
     styleTableLines(adaptor, svg)
     return adaptor.serializeXML(svg)
   } catch {
