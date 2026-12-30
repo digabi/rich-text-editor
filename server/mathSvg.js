@@ -64,6 +64,7 @@ const mathJaxInit = MathJax.init({
   },
   tex: {
     packages: ['base', 'ams', 'boldsymbol', 'mhchem', 'verb', 'missing-arrows'],
+    identifierPattern: /^[a-zA-Z]/, // one letter at a time, so that _ and ^ in \mathrm etc. only take one
     tags: 'clear-row-labels',
     // Labels, tags and equation numbers are stored in the shared input jax. Clear them before every compilation,
     // including the retries MathJax makes after loading font data, so that renders don't affect each other.
