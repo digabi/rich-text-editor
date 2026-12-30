@@ -33,6 +33,18 @@ const mathJaxInit = MathJax.init({
     output: 'svg',
     typeset: false,
     ready() {
+      // This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades.
+      const { NoTags, TagsFactory } = global.MathJax._.input.tex.Tags
+      class Tags extends NoTags {
+        /**
+         * MathJax 4 keeps the \label of an untagged row pending, which makes the \label on a later row an error
+         */
+        clearTag() {
+          super.clearTag()
+          this.label = ''
+        }
+      }
+      TagsFactory.add('clear-row-labels', Tags)
       defineMissingArrows(global.MathJax)
       global.MathJax.startup.defaultReady()
     },
@@ -42,11 +54,35 @@ const mathJaxInit = MathJax.init({
   },
   tex: {
     packages: ['base', 'ams', 'boldsymbol', 'mhchem', 'verb', 'missing-arrows'],
+    tags: 'clear-row-labels',
+    // Labels, tags and equation numbers are stored in the shared input jax. Clear them before every compilation,
+    // including the retries MathJax makes after loading font data, so that renders don't affect each other.
+    // The second compilation of a formula (see renderActions) needs the labels of the first one.
+    preFilters: [({ math, data }) => math.inputData.recompile || data.tags.reset()],
     formatError(_jax, err) {
       throw err
     },
   },
   options: {
+    renderActions: {
+      // A \ref to a label later in the same formula is resolved by compiling the formula again. MathJax only does
+      // that when rendering a whole document, not in tex2svg. 21 runs this right after the first compilation.
+      //
+      // This relies on MathJax 4.1.3 internals and needs to be doublechecked on upgrades.
+      recompile: [
+        21,
+        () => false,
+        (math, document) => {
+          const { recompile } = math.inputData
+          if (recompile) {
+            math.state(recompile.state)
+            math.inputData.recompile = recompile
+            math.compile(document)
+          }
+          return false
+        },
+      ],
+    },
     compileError(_doc, _math, err) {
       throw err
     },
