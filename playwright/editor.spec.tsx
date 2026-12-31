@@ -844,7 +844,7 @@ test.describe('Rich text editor', () => {
         const img = `<img src="data:image/png;base64,${samplePNG}" alt="Hello World!">`
         await pasteHtmlImage(page, img)
 
-        expect(await editor.innerHTML()).toContain(`H${img}ld!`)
+        await expect.poll(() => editor.innerHTML()).toContain(`H${img}ld!`)
         await assertAnswer({
           answerText: 'Hld!',
           imageCount: 1,
