@@ -166,7 +166,7 @@ function hasTooManyReferences(latex) {
 
 function latexToSvg(latex, cb) {
   const svg = latexToSvgAsync(latex)
-  return cb ? void svg.then(cb) : svg
+  return cb ? void svg.then(cb).catch(console.error) : svg
 }
 
 /**
