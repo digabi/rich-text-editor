@@ -6,7 +6,7 @@ export const assertEditorTextContent = async (editor: Locator, content: string) 
 }
 
 export const assertEditorHTMLContent = async (editor: Locator, content: string) => {
-  expect(await editor.innerHTML()).toBe(content)
+  await expect.poll(() => editor.innerHTML()).toBe(content)
 }
 
 export const assertEquationEditorTextContent = async (equationEditor: Locator, content: string) => {

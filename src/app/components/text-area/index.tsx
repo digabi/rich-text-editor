@@ -60,17 +60,13 @@ const MainTextArea = forwardRef<RichTextEditorHandle, TextAreaProps>((props, ref
     if (editor.ref.current && newValue !== oldValue) {
       editor.ref.current.innerHTML = newValue ?? ''
 
-      // TODO: Extract this into a function instead of pasting it all over the place
-      setTimeout(() => {
-        editor.initMathImages()
-        setTimeout(() => {
-          if (editor.ref.current && newCaretPosition) {
-            setCaretPosition(editor.ref.current, newCaretPosition)
-          }
+      editor.initMathImages()
 
-          editor.onAnswerChange(newCaretPosition, false)
-        }, 0)
-      }, 0)
+      if (newCaretPosition) {
+        setCaretPosition(editor.ref.current, newCaretPosition)
+      }
+
+      editor.onAnswerChange(newCaretPosition, false)
     }
   }
 
